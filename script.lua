@@ -3,15 +3,10 @@ local lp = Players.LocalPlayer
 local guiParent = (gethui and gethui()) or CoreGui or lp:WaitForChild("PlayerGui")
 if guiParent:FindFirstChild("HungModGUI") then guiParent.HungModGUI:Destroy() end
 local cfg = {open=true, spdOn=false, spd=36, flyOn=false, up=false, dn=false, noclip=false, esp=false, itemEsp=false, activeTab="move"}
-local activeSliderApply, activeSliderEnd = nil, nil
-local function onClick(btn, cb)
-    btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then btn:SetAttribute("clickStart", tick()) end end)
-    btn.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then local s = btn:GetAttribute("clickStart"); if s and tick() - s < 0.8 then cb() end; btn:SetAttribute("clickStart", nil) end end)
-end
+local activeSliderApply, activeSliderEnd, spdBV, flyBV, flyPrev = nil, nil, nil, nil, false
+local function onClick(btn, cb) btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then btn:SetAttribute("clickStart", tick()) end end); btn.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then local s = btn:GetAttribute("clickStart"); if s and tick() - s < 0.8 then cb() end; btn:SetAttribute("clickStart", nil) end end) end
 local drag = {inp=nil, tgt=nil, sPos=Vector2.zero, uPos=UDim2.new(), cb=nil}
-local function makeDrag(btn, tgt, cb)
-    btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag.inp, drag.tgt, drag.sPos, drag.uPos, drag.cb = i, tgt, Vector2.new(i.Position.X, i.Position.Y), tgt.Position, cb end end)
-end
+local function makeDrag(btn, tgt, cb) btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag.inp, drag.tgt, drag.sPos, drag.uPos, drag.cb = i, tgt, Vector2.new(i.Position.X, i.Position.Y), tgt.Position, cb end end) end
 RunService.RenderStepped:Connect(function() if activeSliderApply then pcall(function() activeSliderApply(UserInputService:GetMouseLocation().X) end) end end)
 UserInputService.InputChanged:Connect(function(i) if (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) and drag.inp and drag.tgt and i == drag.inp then local d = Vector2.new(i.Position.X, i.Position.Y) - drag.sPos; drag.tgt.Position = UDim2.new(drag.uPos.X.Scale, drag.uPos.X.Offset + d.X, drag.uPos.Y.Scale, drag.uPos.Y.Offset + d.Y) end end)
 UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then if activeSliderEnd then activeSliderEnd() end; if drag.inp and i == drag.inp then local f = drag.cb; drag.inp, drag.tgt, drag.cb = nil, nil, nil; if f then f() end end end end)
@@ -28,20 +23,13 @@ onClick(minBtn, function() cfg.open = false; win.Visible = false end)
 local closeBtn = Instance.new("TextButton"); closeBtn.Size = UDim2.new(0, 28, 0, 22); closeBtn.Position = UDim2.new(1, -30, 0.5, -11); closeBtn.BackgroundColor3 = Color3.fromRGB(220, 60, 60); closeBtn.Text = "✕"; closeBtn.TextColor3 = Color3.new(1,1,1); closeBtn.Font = Enum.Font.GothamBold; closeBtn.TextSize = 12; closeBtn.AutoButtonColor = false; closeBtn.ZIndex = 22; closeBtn.Parent = hdr; Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
 onClick(closeBtn, function() sg:Destroy() end)
 local tabBar = Instance.new("Frame"); tabBar.Size = UDim2.new(1, -16, 0, 30); tabBar.Position = UDim2.new(0, 8, 0, 46); tabBar.BackgroundColor3 = Color3.fromRGB(18, 20, 30); tabBar.BorderSizePixel = 0; tabBar.ZIndex = 20; tabBar.Parent = win; Instance.new("UICorner", tabBar).CornerRadius = UDim.new(0, 8)
-local tabBtns = {}
-local tabContents = {}
+local tabBtns, tabContents = {}, {}
 local function mkTab(parent, x, label, tabId)
     local btn = Instance.new("TextButton"); btn.Size = UDim2.new(0, 90, 1, -4); btn.Position = UDim2.new(0, x, 0, 2); btn.BackgroundColor3 = tabId == cfg.activeTab and Color3.fromRGB(30, 34, 50) or Color3.fromRGB(18, 20, 30); btn.Text = label; btn.TextColor3 = tabId == cfg.activeTab and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 150, 170); btn.Font = Enum.Font.GothamBold; btn.TextSize = 12; btn.AutoButtonColor = false; btn.ZIndex = 21; btn.Parent = parent; Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
     tabBtns[tabId] = btn
     local content = Instance.new("Frame"); content.Size = UDim2.new(1, -16, 1, -90); content.Position = UDim2.new(0, 8, 0, 82); content.BackgroundTransparency = 1; content.Visible = tabId == cfg.activeTab; content.ZIndex = 20; content.Parent = win
     tabContents[tabId] = content
-    onClick(btn, function()
-        cfg.activeTab = tabId
-        for id, b in pairs(tabBtns) do
-            if id == tabId then b.BackgroundColor3 = Color3.fromRGB(30, 34, 50); b.TextColor3 = Color3.fromRGB(255, 255, 255) else b.BackgroundColor3 = Color3.fromRGB(18, 20, 30); b.TextColor3 = Color3.fromRGB(140, 150, 170) end
-        end
-        for id, c in pairs(tabContents) do c.Visible = (id == tabId) end
-    end)
+    onClick(btn, function() cfg.activeTab = tabId; for id, b in pairs(tabBtns) do if id == tabId then b.BackgroundColor3 = Color3.fromRGB(30, 34, 50); b.TextColor3 = Color3.fromRGB(255, 255, 255) else b.BackgroundColor3 = Color3.fromRGB(18, 20, 30); b.TextColor3 = Color3.fromRGB(140, 150, 170) end end; for id, c in pairs(tabContents) do c.Visible = (id == tabId) end end)
 end
 mkTab(tabBar, 4, "Di chuyển", "move"); mkTab(tabBar, 98, "Hack", "hack"); mkTab(tabBar, 192, "Định vị", "esp")
 local function section(parent, y, txt) local l = Instance.new("TextLabel"); l.Size = UDim2.new(1, -16, 0, 18); l.Position = UDim2.new(0, 8, 0, y); l.BackgroundTransparency = 1; l.Text = txt; l.TextColor3 = Color3.fromRGB(120, 140, 180); l.Font = Enum.Font.GothamBold; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.ZIndex = 20; l.Parent = parent end
@@ -70,8 +58,7 @@ local sign = Instance.new("TextLabel"); sign.Size = UDim2.new(0, 80, 0, 16); sig
 local upB = Instance.new("TextButton"); upB.Size = UDim2.new(1, -10, 0, 50); upB.Position = UDim2.new(0, 5, 0, 5); upB.BackgroundColor3 = Color3.fromRGB(22, 36, 52); upB.Text = "LÊN ▲"; upB.TextColor3 = Color3.new(1,1,1); upB.Font = Enum.Font.GothamBold; upB.TextSize = 12; upB.AutoButtonColor = false; upB.ZIndex = 20; upB.Parent = pad; Instance.new("UICorner", upB).CornerRadius = UDim.new(0, 8)
 local dnB = Instance.new("TextButton"); dnB.Size = UDim2.new(1, -10, 0, 50); dnB.Position = UDim2.new(0, 5, 1, -55); dnB.BackgroundColor3 = Color3.fromRGB(44, 22, 36); dnB.Text = "XUỐNG ▼"; dnB.TextColor3 = Color3.new(1,1,1); dnB.Font = Enum.Font.GothamBold; dnB.TextSize = 11; dnB.AutoButtonColor = false; dnB.ZIndex = 20; dnB.Parent = pad; Instance.new("UICorner", dnB).CornerRadius = UDim.new(0, 8)
 local function hold(b, k) b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then cfg[k] = true end end); b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then cfg[k] = false end end) end
-hold(upB, "up"); hold(dnB, "dn")
-local espFolder = Instance.new("Folder"); espFolder.Name = "HungESP"; espFolder.Parent = sg; local espCache = {}
+hold(upB, "up"); hold(dnB, "dn")local espFolder = Instance.new("Folder"); espFolder.Name = "HungESP"; espFolder.Parent = sg; local espCache = {}
 local function createESP(plr) if plr == lp or espCache[plr] then return end; local box = Instance.new("Frame"); box.BackgroundTransparency = 1; box.BorderSizePixel = 2; box.BorderColor3 = Color3.fromRGB(255,255,255); box.Visible = false; box.Parent = espFolder; local name = Instance.new("TextLabel"); name.Size = UDim2.new(0, 120, 0, 14); name.BackgroundTransparency = 1; name.Text = plr.Name; name.TextColor3 = Color3.fromRGB(255,255,255); name.TextStrokeTransparency = 0; name.Font = Enum.Font.GothamBold; name.TextSize = 11; name.Parent = box; espCache[plr] = {box = box, name = name} end
 local function removeESP(plr) if espCache[plr] then espCache[plr].box:Destroy(); espCache[plr] = nil end end
 Players.PlayerAdded:Connect(createESP); Players.PlayerRemoving:Connect(removeESP); for _, p in ipairs(Players:GetPlayers()) do createESP(p) end
@@ -83,11 +70,7 @@ local function isItem(part)
     for _, keyword in ipairs(itemKeywords) do if n:find(keyword) then return true end end
     if part:GetAttribute("Item") or part:GetAttribute("Pickup") or part:GetAttribute("Collectible") or part:GetAttribute("Fruit") then return true end
     local p = part.Parent
-    if p then
-        local pn = p.Name:lower()
-        for _, keyword in ipairs(itemKeywords) do if pn:find(keyword) then return true end end
-        if pn:find("fruit") or pn:find("item") or pn:find("pickup") or pn:find("loot") or pn:find("collect") then return true end
-    end
+    if p then local pn = p.Name:lower(); for _, keyword in ipairs(itemKeywords) do if pn:find(keyword) then return true end end; if pn:find("fruit") or pn:find("item") or pn:find("pickup") or pn:find("loot") or pn:find("collect") then return true end end
     if part:FindFirstChildOfClass("ProximityPrompt") or part:FindFirstChildOfClass("ClickDetector") then return true end
     return false
 end
@@ -95,8 +78,29 @@ local function createItemESP(item) if itemEspCache[item] then return end; local 
 local function removeItemESP(item) if itemEspCache[item] then itemEspCache[item].box:Destroy(); itemEspCache[item] = nil end end
 local function scanItems() for _, item in ipairs(Workspace:GetDescendants()) do if isItem(item) then createItemESP(item) end end end
 Workspace.DescendantAdded:Connect(function(desc) if isItem(desc) then task.wait(0.1); createItemESP(desc) end end); Workspace.DescendantRemoving:Connect(function(desc) if itemEspCache[desc] then removeItemESP(desc) end end); scanItems()
-local flyBV, flyPrev = nil, false
-local function enableFly() local c = lp.Character; local hrp = c and c:FindFirstChild("HumanoidRootPart"); if not hrp then return end; if flyBV then flyBV:Destroy() end; flyBV = Instance.new("BodyVelocity"); flyBV.Name = "HungFlyBV"; flyBV.MaxForce = Vector3.new(math.huge, math.huge, math.huge); flyBV.Velocity = Vector3.zero; flyBV.P = 10000; flyBV.Parent = hrp end
+local function enableFly(c, r) if flyBV then flyBV:Destroy() end; flyBV = Instance.new("BodyVelocity"); flyBV.Name = "HungFlyBV"; flyBV.MaxForce = Vector3.new(math.huge, math.huge, math.huge); flyBV.Velocity = Vector3.zero; flyBV.P = 10000; flyBV.Parent = r end
 local function disableFly() if flyBV then flyBV:Destroy(); flyBV = nil end end
-RunService.Heartbeat:Connect(function(dt) local c = lp.Character; local h = c and c:FindFirstChildOfClass("Humanoid"); local r = c and (c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart); if not h or not r then return end; if cfg.flyOn and not flyPrev then enableFly() elseif not cfg.flyOn and flyPrev then disableFly() end; flyPrev = cfg.flyOn; local vSpd = cfg.spdOn and cfg.spd or 16; h.WalkSpeed = vSpd; if cfg.flyOn and flyBV and flyBV.Parent then local md = h.MoveDirection; local flat = Vector3.new(md.X, 0, md.Z); local hv = flat.Magnitude > 0.001 and (flat.Unit * vSpd) or Vector3.zero; local vv = (cfg.up and vSpd or 0) - (cfg.dn and vSpd or 0); flyBV.Velocity = Vector3.new(hv.X, vv, hv.Z) end; if cfg.noclip then for _, part in ipairs(c:GetDescendants()) do if part:IsA("BasePart") then pcall(function() part.CanCollide = false end) end end end end)
-RunService.RenderStepped:Connect(function() local cam = Workspace.CurrentCamera; if not cam then return end; if not cfg.esp then for _, d in pairs(espCache) do d.box.Visible = false end else for plr, d in pairs(espCache) do local ch = plr.Character; local hrp = ch and ch:FindFirstChild("HumanoidRootPart"); local hum = ch and ch:FindFirstChildOfClass("Humanoid"); if hrp and hum and hum.Health > 0 then local sp, onScreen = cam:WorldToViewportPoint(hrp.Position + Vector3.new(0, 3, 0)); if onScreen then d.box.Visible = true; d.box.Size = UDim2.new(0, 40, 0, 40); d.box.Position = UDim2.new(0, sp.X - 20, 0, sp.Y - 20); d.name.Position = UDim2.new(0, -40, 0, -16) else d.box.Visible = false end else d.box.Visible = false end end end; if not cfg.itemEsp then for _, d in pairs(itemEspCache) do d.box.Visible = false end else for item, d in pairs(itemEspCache) do local pos = item:IsA("BasePart") and item.Position or (item:IsA("Model") and item.PrimaryPart and item.PrimaryPart.Position); if pos then local sp, onScreen = cam:WorldToViewportPoint(pos); if onScreen then d.box.Visible = true; d.box.Size = UDim2.new(0, 30, 0, 30); d.box.Position = UDim2.new(0, sp.X - 15, 0, sp.Y - 15); d.name.Position = UDim2.new(0, -35, 0, -14) else d.box.Visible = false end else d.box.Visible = false end end end end)
+RunService.Heartbeat:Connect(function(dt)
+    local c = lp.Character; local h = c and c:FindFirstChildOfClass("Humanoid"); local r = c and (c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart)
+    if not h or not r then return end
+    if cfg.flyOn and not flyPrev then enableFly(c, r) elseif not cfg.flyOn and flyPrev then disableFly() end
+    flyPrev = cfg.flyOn
+    local vSpd = cfg.spdOn and cfg.spd or 16
+    h.WalkSpeed = vSpd
+    if cfg.spdOn and not cfg.flyOn then
+        if not spdBV or not spdBV.Parent then spdBV = Instance.new("BodyVelocity"); spdBV.MaxForce = Vector3.new(math.huge, 0, math.huge); spdBV.P = 10000; spdBV.Parent = r end
+        local md = h.MoveDirection; spdBV.Velocity = md.Magnitude > 0.001 and (md.Unit * vSpd) or Vector3.zero
+    else if spdBV then spdBV:Destroy(); spdBV = nil end end
+    if cfg.flyOn and flyBV and flyBV.Parent then
+        local md = h.MoveDirection; local flat = Vector3.new(md.X, 0, md.Z)
+        local hv = flat.Magnitude > 0.001 and (flat.Unit * vSpd) or Vector3.zero
+        local vv = (cfg.up and vSpd or 0) - (cfg.dn and vSpd or 0)
+        flyBV.Velocity = Vector3.new(hv.X, vv, hv.Z)
+    end
+    if cfg.noclip then for _, part in ipairs(c:GetDescendants()) do if part:IsA("BasePart") then pcall(function() part.CanCollide = false end) end end end
+end)
+RunService.RenderStepped:Connect(function()
+    local cam = Workspace.CurrentCamera; if not cam then return end
+    if not cfg.esp then for _, d in pairs(espCache) do d.box.Visible = false end else for plr, d in pairs(espCache) do local ch = plr.Character; local hrp = ch and ch:FindFirstChild("HumanoidRootPart"); local hum = ch and ch:FindFirstChildOfClass("Humanoid"); if hrp and hum and hum.Health > 0 then local sp, onScreen = cam:WorldToViewportPoint(hrp.Position + Vector3.new(0, 3, 0)); if onScreen then d.box.Visible = true; d.box.Size = UDim2.new(0, 40, 0, 40); d.box.Position = UDim2.new(0, sp.X - 20, 0, sp.Y - 20); d.name.Position = UDim2.new(0, -40, 0, -16) else d.box.Visible = false end else d.box.Visible = false end end end
+    if not cfg.itemEsp then for _, d in pairs(itemEspCache) do d.box.Visible = false end else for item, d in pairs(itemEspCache) do local pos = item:IsA("BasePart") and item.Position or (item:IsA("Model") and item.PrimaryPart and item.PrimaryPart.Position); if pos then local sp, onScreen = cam:WorldToViewportPoint(pos); if onScreen then d.box.Visible = true; d.box.Size = UDim2.new(0, 30, 0, 30); d.box.Position = UDim2.new(0, sp.X - 15, 0, sp.Y - 15); d.name.Position = UDim2.new(0, -35, 0, -14) else d.box.Visible = false end else d.box.Visible = false end end end
+end)
