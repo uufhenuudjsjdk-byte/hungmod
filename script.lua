@@ -60,7 +60,8 @@ local sign = Instance.new("TextLabel"); sign.Size = UDim2.new(0, 80, 0, 16); sig
 local upB = Instance.new("TextButton"); upB.Size = UDim2.new(1, -10, 0, 50); upB.Position = UDim2.new(0, 5, 0, 5); upB.BackgroundColor3 = Color3.fromRGB(22, 36, 52); upB.Text = "LÊN ▲"; upB.TextColor3 = Color3.new(1,1,1); upB.Font = Enum.Font.GothamBold; upB.TextSize = 12; upB.AutoButtonColor = false; upB.ZIndex = 20; upB.Parent = pad; Instance.new("UICorner", upB).CornerRadius = UDim.new(0, 8)
 local dnB = Instance.new("TextButton"); dnB.Size = UDim2.new(1, -10, 0, 50); dnB.Position = UDim2.new(0, 5, 1, -55); dnB.BackgroundColor3 = Color3.fromRGB(44, 22, 36); dnB.Text = "XUỐNG ▼"; dnB.TextColor3 = Color3.new(1,1,1); dnB.Font = Enum.Font.GothamBold; dnB.TextSize = 11; dnB.AutoButtonColor = false; dnB.ZIndex = 20; dnB.Parent = pad; Instance.new("UICorner", dnB).CornerRadius = UDim.new(0, 8)
 local function hold(b, k) b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then cfg[k] = true end end); b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then cfg[k] = false end end) end
-hold(upB, "up"); hold(dnB, "dn")local espFolder = Instance.new("Folder"); espFolder.Name = "HungESP"; espFolder.Parent = sg; local espCache = {}
+hold(upB, "up"); hold(dnB, "dn")
+local espFolder = Instance.new("Folder"); espFolder.Name = "HungESP"; espFolder.Parent = sg; local espCache = {}
 local function createESP(plr) if plr == lp or espCache[plr] then return end; local box = Instance.new("Frame"); box.BackgroundTransparency = 1; box.BorderSizePixel = 2; box.BorderColor3 = Color3.fromRGB(255,255,255); box.Visible = false; box.Parent = espFolder; local name = Instance.new("TextLabel"); name.Size = UDim2.new(0, 120, 0, 14); name.BackgroundTransparency = 1; name.Text = plr.Name; name.TextColor3 = Color3.fromRGB(255,255,255); name.TextStrokeTransparency = 0; name.Font = Enum.Font.GothamBold; name.TextSize = 11; name.Parent = box; espCache[plr] = {box = box, name = name} end
 local function removeESP(plr) if espCache[plr] then espCache[plr].box:Destroy(); espCache[plr] = nil end end
 Players.PlayerAdded:Connect(createESP); Players.PlayerRemoving:Connect(removeESP); for _, p in ipairs(Players:GetPlayers()) do createESP(p) end
@@ -79,8 +80,7 @@ end
 local function createItemESP(item) if itemEspCache[item] then return end; local box = Instance.new("Frame"); box.BackgroundTransparency = 1; box.BorderSizePixel = 2; box.BorderColor3 = Color3.fromRGB(255,255,255); box.Visible = false; box.Parent = itemEspFolder; local name = Instance.new("TextLabel"); name.Size = UDim2.new(0, 100, 0, 14); name.BackgroundTransparency = 1; name.Text = item.Name; name.TextColor3 = Color3.fromRGB(255,255,255); name.TextStrokeTransparency = 0; name.Font = Enum.Font.GothamBold; name.TextSize = 10; name.Parent = box; itemEspCache[item] = {box = box, name = name} end
 local function removeItemESP(item) if itemEspCache[item] then itemEspCache[item].box:Destroy(); itemEspCache[item] = nil end end
 local function scanItems() for _, item in ipairs(Workspace:GetDescendants()) do if isItem(item) then createItemESP(item) end end end
-Workspace.DescendantAdded:Connect(function(desc) if isItem(desc) then task.wait(0.1); createItemESP(desc) end end); Workspace.DescendantRemoving:Connect(function(desc) if itemEspCache[desc] then removeItemESP(desc) end end); scanItems()
-local function enableFly(r) if flyBV then flyBV:Destroy() end; flyBV = Instance.new("BodyVelocity"); flyBV.Name = "HungFlyBV"; flyBV.MaxForce = Vector3.new(math.huge, math.huge, math.huge); flyBV.Velocity = Vector3.zero; flyBV.P = 10000; flyBV.Parent = r end
+Workspace.DescendantAdded:Connect(function(desc) if isItem(desc) then task.wait(0.1); createItemESP(desc) end end); Workspace.DescendantRemoving:Connect(function(desc) if itemEspCache[desc] then removeItemESP(desc) end end); scanItems()local function enableFly(r) if flyBV then flyBV:Destroy() end; flyBV = Instance.new("BodyVelocity"); flyBV.Name = "HungFlyBV"; flyBV.MaxForce = Vector3.new(math.huge, math.huge, math.huge); flyBV.Velocity = Vector3.zero; flyBV.P = 10000; flyBV.Parent = r end
 local function disableFly() if flyBV then flyBV:Destroy(); flyBV = nil end end
 RunService.Heartbeat:Connect(function(dt)
     local c = lp.Character; local h = c and c:FindFirstChildOfClass("Humanoid"); local r = c and (c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart)
@@ -91,7 +91,7 @@ RunService.Heartbeat:Connect(function(dt)
     h.WalkSpeed = vSpd
     if cfg.godOn then
         pcall(function()
-            if not h:FindFirstChild("ForceField") then
+            if not c:FindFirstChild("ForceField") then
                 local ff = Instance.new("ForceField"); ff.Parent = c
             end
             h.Health = h.MaxHealth
