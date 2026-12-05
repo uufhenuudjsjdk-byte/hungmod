@@ -1,16 +1,12 @@
 local Players, RunService, UserInputService, CoreGui, Workspace = game:GetService("Players"), game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("CoreGui"), game:GetService("Workspace")
 local lp = Players.LocalPlayer
-local guiParent
-pcall(function() guiParent = gethui() end)
-if not guiParent then pcall(function() guiParent = CoreGui end) end
-if not guiParent then guiParent = lp:WaitForChild("PlayerGui") end
+local guiParent = (gethui and gethui()) or (getgui and getgui()) or CoreGui or lp:WaitForChild("PlayerGui")
 if guiParent:FindFirstChild("HungModGUI") then guiParent.HungModGUI:Destroy() end
 
 local cfg = {open=true, spdOn=false, spd=36, flyOn=false, up=false, dn=false, noclip=false, esp=false, itemEsp=false, skelEsp=false, aimOn=false, fovSize=200, godOn=false, auraOn=false, auraRange=50, aimMode="hrp", activeTab="move"}
-local activeSliderApply, activeSliderEnd, spdBV, flyBV, flyPrev = nil, nil, nil, nil, false
-local aimTarget = nil
+local activeSliderApply, activeSliderEnd, spdBV, flyBV, flyPrev, aimTarget = nil, nil, nil, nil, false, nil
 
-local function onClick(btn, cb) btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then btn:SetAttribute("clickStart", tick()) end end); btn.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then local s = btn:GetAttribute("clickStart"); if s and tick() - s < 0.8 then cb() end; btn:SetAttribute("clickStart", nil) end end) end
+local function onClick(btn, cb) btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then btn:SetAttribute("c", tick()) end end); btn.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then local s = btn:GetAttribute("c"); if s and tick() - s < 0.8 then cb() end; btn:SetAttribute("c", nil) end end) end
 local drag = {inp=nil, tgt=nil, sPos=Vector2.zero, uPos=UDim2.new(), cb=nil}
 local function makeDrag(btn, tgt, cb) btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag.inp, drag.tgt, drag.sPos, drag.uPos, drag.cb = i, tgt, Vector2.new(i.Position.X, i.Position.Y), tgt.Position, cb end end) end
 RunService.RenderStepped:Connect(function() if activeSliderApply then pcall(function() activeSliderApply(UserInputService:GetMouseLocation().X) end) end end)
@@ -207,4 +203,4 @@ RunService.RenderStepped:Connect(function()
         end
     end
 end)
-print("Hung Mod Loaded Successfully!")
+print("✅ Hung Mod Loaded Successfully!")
